@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Roast or Hype Me — AI Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #18181c;
+      --border: rgba(255,255,255,0.08);
+      --text: #f0ede8;
+      --muted: #888;
+      --roast: #ff5c3a;
+      --roast-bg: rgba(255,92,58,0.08);
+      --roast-border: rgba(255,92,58,0.25);
+      --hype: #2ee89b;
+      --hype-bg: rgba(46,232,155,0.08);
+      --hype-border: rgba(46,232,155,0.25);
+      --radius: 14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 3rem 1rem 4rem;
+    }
+
+    /* Ambient glow background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(255,92,58,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(46,232,155,0.1) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .eyebrow {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(36px, 7vw, 58px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    h1 .roast-word { color: var(--roast); }
+    h1 .hype-word { color: var(--hype); }
+
+    .subtitle {
+      margin-top: 14px;
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+
+    textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      padding: 12px 14px;
+      resize: vertical;
+      min-height: 100px;
+      transition: border-color 0.2s;
+    }
+    textarea::placeholder { color: rgba(255,255,255,0.2); }
+    textarea:focus { outline: none; border-color: rgba(255,255,255,0.2); }
+
+    .char-count {
+      text-align: right;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 1rem;
+    }
+
+    .btn {
+      padding: 13px 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid;
+      transition: transform 0.15s, opacity 0.15s, background 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn-roast {
+      background: var(--roast-bg);
+      border-color: var(--roast-border);
+      color: var(--roast);
+    }
+    .btn-roast:hover:not(:disabled) { background: rgba(255,92,58,0.15); }
+
+    .btn-hype {
+      background: var(--hype-bg);
+      border-color: var(--hype-border);
+      color: var(--hype);
+    }
+    .btn-hype:hover:not(:disabled) { background: rgba(46,232,155,0.15); }
+
+    /* Output */
+    .output {
+      margin-top: 1.25rem;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .output.roast-out { background: var(--roast-bg); border: 1px solid var(--roast-border); }
+    .output.hype-out { background: var(--hype-bg); border: 1px solid var(--hype-border); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .output-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .roast-out .output-label { color: var(--roast); }
+    .hype-out .output-label { color: var(--hype); }
+
+    .output-text {
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .output-text.loading {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .copy-btn {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      padding: 0;
+      display: none;
+      transition: color 0.2s;
+    }
+    .copy-btn:hover { color: var(--text); }
+
+    /* History */
+    .history {
+      margin-top: 1.5rem;
+      display: none;
+    }
+    .history-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .history-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+    }
+    .history-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .badge {
+      font-size: 10px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .badge-roast { background: var(--roast-bg); color: var(--roast); border: 1px solid var(--roast-border); }
+    .badge-hype { background: var(--hype-bg); color: var(--hype); border: 1px solid var(--hype-border); }
+    .history-desc { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .history-result { font-size: 13px; color: rgba(255,255,255,0.5); line-height: 1.5; }
+
+    /* Footer */
+    footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.2);
+    }
+    footer a { color: rgba(255,255,255,0.35); text-decoration: none; }
+    footer a:hover { color: rgba(255,255,255,0.6); }
+
+    /* Cursor blink */
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+    .cursor { display: inline-block; width: 2px; height: 1em; background: var(--text); vertical-align: text-bottom; margin-left: 2px; animation: blink 0.8s infinite; }
+
+    @media (max-width: 480px) {
+      .btn-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <p class="eyebrow">Powered by Claude AI</p>
+      <h1><span class="roast-word">Roast</span> or <span class="hype-word">Hype</span><br>Me, Claude.</h1>
+      <p class="subtitle">Describe yourself — your name, job, quirks, vibes.<br>Then choose your fate.</p>
+    </header>
+
+    <div class="card">
+      <label for="user-input">Tell me about yourself</label>
+      <textarea id="user-input" maxlength="300" placeholder="e.g. I'm Arjun, a CS student who watches productivity YouTube instead of actually being productive..."></textarea>
+      <div class="char-count"><span id="char-num">0</span> / 300</div>
+
+      <div class="btn-row">
+        <button class="btn btn-roast" id="roast-btn" onclick="generate('roast')">🔥 Roast Me</button>
+        <button class="btn btn-hype" id="hype-btn" onclick="generate('hype')">⚡ Hype Me Up</button>
+      </div>
+
+      <div class="output" id="output">
+        <div class="output-label" id="output-label"></div>
+        <div class="output-text" id="output-text"></div>
+        <button class="copy-btn" id="copy-btn" onclick="copyResult()">Copy to clipboard</button>
+      </div>
+
+      <div class="history" id="history">
+        <p class="history-title">Previous rounds</p>
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <footer>
+      Built with the <a href="https://www.anthropic.com" target="_blank">Anthropic Claude API</a> &nbsp;·&nbsp; claude-sonnet-4-20250514
+    </footer>
+  </div>
+
+  <script>
+    const inputEl = document.getElementById('user-input');
+    const charNum = document.getElementById('char-num');
+    const output = document.getElementById('output');
+    const outputLabel = document.getElementById('output-label');
+    const outputText = document.getElementById('output-text');
+    const copyBtn = document.getElementById('copy-btn');
+    const historyEl = document.getElementById('history');
+    const historyList = document.getElementById('history-list');
+    const roastBtn = document.getElementById('roast-btn');
+    const hypeBtn = document.getElementById('hype-btn');
+
+    let lastResult = '';
+    let rounds = [];
+
+    inputEl.addEventListener('input', () => {
+      charNum.textContent = inputEl.value.length;
+    });
+
+    async function generate(mode) {
+      const desc = inputEl.value.trim();
+      if (!desc) { inputEl.focus(); return; }
+
+      roastBtn.disabled = true;
+      hypeBtn.disabled = true;
+
+      output.style.display = 'block';
+      output.className = 'output ' + (mode === 'roast' ? 'roast-out' : 'hype-out');
+      outputLabel.textContent = mode === 'roast' ? 'Roast' : 'Hype';
+      outputText.className = 'output-text loading';
+      outputText.textContent = mode === 'roast' ? 'Sharpening my roasting stick...' : 'Charging up the hype cannon...';
+      copyBtn.style.display = 'none';
+
+      const prompt = mode === 'roast'
+        ? `You are a witty, sharp, but never mean-spirited roast comedian. The user described themselves as: "${desc}". Write a short, punchy roast (3-5 sentences max). Be clever, specific to what they said, and funny — like a good-natured friend ribbing them. No profanity. End with one tiny redeeming line.`
+        : `You are an over-the-top hype person who genuinely believes in people. The user described themselves as: "${desc}". Write a short, energetic, sincere-but-fun hype speech (3-5 sentences max). Be specific to what they shared, enthusiastic, and make them feel genuinely great. No hollow clichés — be creative.`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+
+        const data = await res.json();
+        const result = data.content?.[0]?.text || 'Something went wrong. Try again!';
+        lastResult = result;
+
+        outputText.className = 'output-text';
+        outputText.textContent = '';
+
+        let i = 0;
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor';
+        outputText.appendChild(cursor);
+
+        const stream = setInterval(() => {
+          if (i < result.length) {
+            outputText.insertBefore(document.createTextNode(result[i]), cursor);
+            i++;
+          } else {
+            clearInterval(stream);
+            cursor.remove();
+            copyBtn.style.display = 'inline';
+            roastBtn.disabled = false;
+            hypeBtn.disabled = false;
+            addRound(mode, desc, result);
+          }
+        }, 18);
+
+      } catch (e) {
+        outputText.className = 'output-text';
+        outputText.textContent = 'Oops! Check your API key or try again.';
+        roastBtn.disabled = false;
+        hypeBtn.disabled = false;
+      }
+    }
+
+    function addRound(mode, desc, result) {
+      rounds.unshift({ mode, desc, result });
+      if (rounds.length > 3) rounds.pop();
+      historyEl.style.display = 'block';
+      historyList.innerHTML = rounds.map(r => `
+        <div class="history-item">
+          <div class="history-item-meta">
+            <span class="badge ${r.mode === 'roast' ? 'badge-roast' : 'badge-hype'}">${r.mode}</span>
+            <span class="history-desc">${r.desc.slice(0, 50)}${r.desc.length > 50 ? '…' : ''}</span>
+          </div>
+          <div class="history-result">${r.result.slice(0, 120)}…</div>
+        </div>
+      `).join('');
+    }
+
+    function copyResult() {
+      navigator.clipboard.writeText(lastResult).then(() => {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => copyBtn.textContent = 'Copy to clipboard', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
